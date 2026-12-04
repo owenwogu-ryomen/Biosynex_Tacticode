@@ -1,0 +1,6 @@
+{
+  "name": "TactiCode",
+  "description": "Tactile International Morse Code communication prototype with vibration transmission, touchscreen input, validation, and text-to-speech.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

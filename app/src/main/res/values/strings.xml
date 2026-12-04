@@ -1,0 +1,111 @@
+<resources>
+    <string name="app_name">TactiCode</string>
+    <string name="app_subtitle">Tap. Feel. Communicate.</string>
+
+    <!-- Bottom Navigation & Mode Switcher -->
+    <string name="nav_home">Home</string>
+    <string name="nav_learn">Learn</string>
+    <string name="mode_send">Send</string>
+    <string name="mode_receive">Receive</string>
+
+    <!-- Top Bar Actions -->
+    <string name="action_settings">Settings</string>
+    <string name="action_morse_reference">Morse Reference</string>
+    <string name="action_toggle_theme">Toggle Theme</string>
+    <string name="theme_mode_label">Theme</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+
+    <!-- Receive Mode (Text -> Morse -> Vibration) -->
+    <string name="transmit_section_title">Text to Tactile Morse</string>
+    <string name="transmit_section_subtitle">Enter a message to encode and feel via vibration pulses.</string>
+    <string name="transmit_input_label">Message text (A–Z, 0–9)</string>
+    <string name="transmit_input_placeholder">Type message, e.g. SOS HELLO</string>
+    <string name="transmit_morse_output_label">International Morse Representation</string>
+    <string name="transmit_morse_empty">Encoded dots and dashes will appear here.</string>
+    <string name="transmit_speed_label">Signal Speed</string>
+    <string name="speed_slow">Slow (240 ms)</string>
+    <string name="speed_standard">Standard (160 ms)</string>
+    <string name="speed_fast">Fast (100 ms)</string>
+    <string name="speed_short_slow">Speed: Slow</string>
+    <string name="speed_short_standard">Speed: Std</string>
+    <string name="speed_short_fast">Speed: Fast</string>
+    <string name="action_vibrate">Transmit Vibration</string>
+    <string name="action_stop_vibrate">Stop Transmission</string>
+    <string name="action_clear">Clear</string>
+    <string name="transmit_status_idle">Ready to transmit</string>
+    <string name="transmit_status_sending">Transmitting tactile pattern…</string>
+    <string name="transmit_no_vibrator">Device vibrator unavailable. Visual pulse indicator active.</string>
+
+    <!-- Send Mode (Touchscreen -> Morse -> Text / Speech) -->
+    <string name="compose_section_title">Touchscreen Morse Input</string>
+    <string name="compose_section_subtitle">Tap briefly for a dot (•) or press and hold for a dash (—).</string>
+    <string name="touch_pad_idle">Tap or Hold</string>
+    <string name="touch_pad_subtitle">(Dot / Dash)</string>
+    <string name="touch_pad_hint_compact">Short Tap = •   Long Press = —</string>
+    <string name="audio_tts_speak">Speak</string>
+    <string name="audio_tts_stop">Stop</string>
+    <string name="audio_tts_off">TTS: N/A</string>
+    <string name="haptics_pill_on">Haptics: On</string>
+    <string name="haptics_pill_off">Haptics: Off</string>
+    <string name="touch_pad_dot">DOT (•)</string>
+    <string name="touch_pad_dash">DASH (—)</string>
+    <string name="current_symbol_label">Current Character</string>
+    <string name="action_commit_letter">Next Letter</string>
+    <string name="action_word_space">Word Break (/)</string>
+    <string name="action_backspace">Backspace</string>
+    <string name="morse_sequence_label">Morse Sequence</string>
+    <string name="morse_sequence_placeholder">e.g. ... --- ...</string>
+    <string name="morse_edit_toggle">Edit raw Morse</string>
+    <string name="decoded_text_label">Decoded Message</string>
+    <string name="decoded_text_empty">Decoded text appears here as you enter signals.</string>
+    <string name="action_speak">Speak (TTS)</string>
+    <string name="action_stop_speak">Stop Speech</string>
+    <string name="tts_status_unavailable">Text-to-Speech engine unavailable on this device.</string>
+
+    <!-- Validation -->
+    <string name="validation_valid">Valid International Morse</string>
+    <string name="validation_empty">Enter text or Morse signals to begin.</string>
+    <string name="validation_unsupported_chars_prefix">Unsupported characters skipped:</string>
+    <string name="validation_invalid_morse_prefix">Invalid Morse sequence detected:</string>
+    <string name="validation_invalid_symbol_chars">Only dots (.), dashes (-), spaces, and / are allowed.</string>
+
+    <!-- Visual Signal Monitor -->
+    <string name="signal_monitor_title">Signal Monitor</string>
+    <string name="signal_monitor_empty">Dots and dashes will stream here in real time.</string>
+    <string name="signal_monitor_live_dot">SIGNAL: DOT •</string>
+    <string name="signal_monitor_live_dash">SIGNAL: DASH —</string>
+    <string name="signal_monitor_gap">GAP</string>
+    <string name="signal_monitor_word_gap">WORD GAP</string>
+    <string name="signal_monitor_idle">IDLE</string>
+    <string name="signal_monitor_ready">READY</string>
+    <string name="signal_monitor_holding_dot">INPUT: DOT •</string>
+    <string name="signal_monitor_holding_dash">INPUT: DASH —</string>
+
+    <!-- Haptics & Settings Prompt -->
+    <string name="action_haptics_settings">Haptics Settings</string>
+    <string name="haptics_card_title">Tactile Haptics</string>
+    <string name="haptics_status_ready">On — device vibration &amp; haptics ready</string>
+    <string name="haptics_status_off_app">Off — switch on to feel Morse vibrations</string>
+    <string name="haptics_status_off_system">System haptics is off in Android Settings</string>
+    <string name="haptics_status_no_permission">Vibration permission missing in App Settings</string>
+    <string name="haptics_dialog_title">Enable Vibration &amp; Haptics</string>
+    <string name="haptics_dialog_body">To feel Morse code dots and dashes through your device, confirm vibration permission in Settings and switch on the Tactile Haptics feature below.</string>
+    <string name="haptics_step_permission_label">Vibration Permission</string>
+    <string name="haptics_step_system_label">System Touch / Haptics</string>
+    <string name="haptics_step_feature_label">Switch On Tactile Haptics</string>
+    <string name="haptics_state_granted">Granted</string>
+    <string name="haptics_state_check">Check Settings</string>
+    <string name="haptics_state_enabled">Enabled</string>
+    <string name="haptics_state_disabled">Off in Settings</string>
+    <string name="action_open_app_settings">App Settings</string>
+    <string name="action_open_sound_settings">Sound &amp; Haptics</string>
+    <string name="action_enable_and_continue">Switch On &amp; Continue</string>
+    <string name="action_visual_only">Visual Only</string>
+
+    <!-- Reference Sheet -->
+    <string name="reference_title">International Morse Code</string>
+    <string name="reference_timing_note">Timing: Dot = 1 unit, Dash = 3 units, Intra-char gap = 1 unit, Letter gap = 3 units, Word gap = 7 units.</string>
+    <string name="action_close">Close</string>
+</resources>

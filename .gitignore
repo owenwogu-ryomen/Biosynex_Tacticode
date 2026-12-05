@@ -16,3 +16,5 @@
 local.properties
 .env
 debug.keystore
+# Public download-site bundle prepared for the separate APK-only repo
+/dist-public

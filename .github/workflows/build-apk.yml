@@ -93,3 +93,19 @@ jobs:
               --title "TactiCode Latest APK" \
               --notes "Automated APK build from ${GITHUB_SHA}"
           fi
+
+      # Tell the public APK-only repo (github.com/owenwogu-ryomen/TactiCode) that a new
+      # build is available, so it can republish the app without exposing this source.
+      # Requires a DISPATCH_TOKEN secret: a fine-grained PAT scoped to the public repo
+      # with "Contents: read and write". Skipped silently when the secret is absent.
+      - name: Notify download site
+        if: ${{ success() && secrets.DISPATCH_TOKEN != '' }}
+        continue-on-error: true
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/owenwogu-ryomen/TactiCode/dispatches \
+            -d '{"event_type":"source-updated"}'

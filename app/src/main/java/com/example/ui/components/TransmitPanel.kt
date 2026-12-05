@@ -244,13 +244,31 @@ fun TransmitPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            } else if (uiState.isPowerSaveMode) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.clickable(onClick = onOpenHapticsSettings)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.WarningAmber,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.transmit_power_save_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
 
         // Two-Pill Row: Speed Selector + Tactile Haptics Toggle (matching reference aesthetic)
         val hapticsReady = uiState.isHapticsFeatureEnabled &&
-            uiState.isSystemHapticsEnabled &&
-            uiState.hasVibratePermission
+            uiState.hasVibratePermission &&
+            uiState.hasVibrator
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -317,7 +335,7 @@ fun TransmitPanel(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .clickable {
-                        if (!uiState.isSystemHapticsEnabled || !uiState.hasVibratePermission) {
+                        if (!uiState.hasVibratePermission || !uiState.hasVibrator) {
                             onOpenHapticsSettings()
                         } else {
                             onToggleHapticsFeature(!uiState.isHapticsFeatureEnabled)

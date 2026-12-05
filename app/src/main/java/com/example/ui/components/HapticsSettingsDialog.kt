@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Settings
@@ -46,6 +48,7 @@ fun HapticsSettingsDialog(
     uiState: TactiCodeUiState,
     onToggleHapticsFeature: (Boolean) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
+    onTestVibration: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenSoundHapticsSettings: () -> Unit,
     onEnableAndContinue: () -> Unit,
@@ -67,7 +70,10 @@ fun HapticsSettingsDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.haptics_dialog_body),
                     style = MaterialTheme.typography.bodyMedium,
@@ -85,6 +91,17 @@ fun HapticsSettingsDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        StatusRow(
+                            label = stringResource(R.string.haptics_step_motor_label),
+                            statusText = stringResource(
+                                if (uiState.hasVibrator) {
+                                    R.string.haptics_state_motor_ok
+                                } else {
+                                    R.string.haptics_state_motor_none
+                                }
+                            ),
+                            isOk = uiState.hasVibrator
+                        )
                         StatusRow(
                             label = stringResource(R.string.haptics_step_permission_label),
                             statusText = stringResource(
@@ -107,6 +124,38 @@ fun HapticsSettingsDialog(
                             ),
                             isOk = uiState.isSystemHapticsEnabled
                         )
+                        StatusRow(
+                            label = stringResource(R.string.haptics_step_power_save_label),
+                            statusText = stringResource(
+                                if (uiState.isPowerSaveMode) {
+                                    R.string.haptics_state_power_save_on
+                                } else {
+                                    R.string.haptics_state_power_save_off
+                                }
+                            ),
+                            isOk = !uiState.isPowerSaveMode
+                        )
+
+                        OutlinedButton(
+                            onClick = onTestVibration,
+                            enabled = uiState.hasVibrator,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .testTag("dialog_test_vibration_button"),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Vibration,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.action_test_vibration),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),

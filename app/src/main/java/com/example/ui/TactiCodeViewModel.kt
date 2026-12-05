@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,9 +31,9 @@ enum class CommunicationMode(@StringRes val labelRes: Int) {
 }
 
 enum class SignalSpeed(val unitMs: Long, @StringRes val labelRes: Int) {
-    SLOW(240L, R.string.speed_slow),
-    STANDARD(160L, R.string.speed_standard),
-    FAST(100L, R.string.speed_fast)
+    SLOW(280L, R.string.speed_slow),
+    STANDARD(200L, R.string.speed_standard),
+    FAST(130L, R.string.speed_fast)
 }
 
 data class TactiCodeUiState(
@@ -51,8 +52,9 @@ data class TactiCodeUiState(
     val hasVibrator: Boolean = true,
     val hasVibratePermission: Boolean = true,
     val isSystemHapticsEnabled: Boolean = true,
-    val isHapticsFeatureEnabled: Boolean = false,
-    val showHapticsPromptDialog: Boolean = true,
+    val isPowerSaveMode: Boolean = false,
+    val isHapticsFeatureEnabled: Boolean = true,
+    val showHapticsPromptDialog: Boolean = false,
     val pendingTransmitAfterHapticsPrompt: Boolean = false,
 
     // Compose (Touchscreen -> Morse -> Text / Speech)
@@ -84,7 +86,8 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
         TactiCodeUiState(
             hasVibrator = tactileController.hasVibrator,
             hasVibratePermission = tactileController.hasVibratePermission,
-            isSystemHapticsEnabled = tactileController.isSystemHapticsEnabled
+            isSystemHapticsEnabled = tactileController.isSystemHapticsEnabled,
+            isPowerSaveMode = tactileController.isPowerSaveMode
         )
     )
     val uiState: StateFlow<TactiCodeUiState> = _uiState.asStateFlow()
@@ -96,8 +99,10 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
     companion object {
         private const val LETTER_COMMIT_DELAY_MS = 800L
         private const val WORD_BREAK_EXTRA_DELAY_MS = 1000L
-        private const val KEY_PRESS_HAPTIC_MS = 16L
-        private const val DASH_THRESHOLD_HAPTIC_MS = 36L
+        private const val KEY_PRESS_HAPTIC_MS = 28L
+        private const val KEY_PRESS_AMPLITUDE = 200
+        private const val DASH_THRESHOLD_HAPTIC_MS = 75L
+        private const val DASH_THRESHOLD_AMPLITUDE = 255
     }
 
     init {
@@ -149,9 +154,7 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun selectCommunicationMode(mode: CommunicationMode) {
         if (_uiState.value.communicationMode == mode) return
-        if (mode != CommunicationMode.RECEIVE) {
-            tactileController.stopTransmission()
-        }
+        tactileController.stopTransmission()
         if (mode != CommunicationMode.SEND) {
             speechController.stop()
         }
@@ -180,7 +183,8 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
             it.copy(
                 hasVibrator = tactileController.hasVibrator,
                 hasVibratePermission = tactileController.hasVibratePermission,
-                isSystemHapticsEnabled = tactileController.isSystemHapticsEnabled
+                isSystemHapticsEnabled = tactileController.isSystemHapticsEnabled,
+                isPowerSaveMode = tactileController.isPowerSaveMode
             )
         }
     }
@@ -226,6 +230,11 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun triggerTestVibration() {
+        refreshHapticsStatus()
+        tactileController.triggerTestPattern(_uiState.value.signalSpeed.unitMs)
+    }
+
     // --- Transmit Mode ---
 
     fun onInputTextChanged(newText: String) {
@@ -253,7 +262,7 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
         }
         refreshHapticsStatus()
         val refreshed = _uiState.value
-        if (!refreshed.isHapticsFeatureEnabled || !refreshed.isSystemHapticsEnabled || !refreshed.hasVibratePermission) {
+        if (!refreshed.hasVibratePermission) {
             _uiState.update {
                 it.copy(
                     showHapticsPromptDialog = true,
@@ -298,13 +307,18 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
     // --- Compose Mode ---
 
     fun onTouchPadPressDown() {
+        tactileController.stopTransmission()
         autoCommitJob?.cancel()
         autoCommitJob = null
         holdTimerJob?.cancel()
 
-        pressStartTimeMs = System.currentTimeMillis()
+        pressStartTimeMs = SystemClock.elapsedRealtime()
         val hapticsEnabled = _uiState.value.isHapticsFeatureEnabled
-        tactileController.triggerPulse(KEY_PRESS_HAPTIC_MS, enableHardwareHaptics = hapticsEnabled)
+        tactileController.triggerPulse(
+            durationMs = KEY_PRESS_HAPTIC_MS,
+            amplitude = KEY_PRESS_AMPLITUDE,
+            enableHardwareHaptics = hapticsEnabled
+        )
 
         _uiState.update {
             it.copy(
@@ -320,11 +334,12 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
         holdTimerJob = viewModelScope.launch {
             while (isActive) {
                 delay(16L)
-                val elapsed = System.currentTimeMillis() - pressStartTimeMs
+                val elapsed = SystemClock.elapsedRealtime() - pressStartTimeMs
                 if (!dashFeedbackFired && elapsed >= threshold) {
                     dashFeedbackFired = true
                     tactileController.triggerPulse(
-                        DASH_THRESHOLD_HAPTIC_MS,
+                        durationMs = DASH_THRESHOLD_HAPTIC_MS,
+                        amplitude = DASH_THRESHOLD_AMPLITUDE,
                         enableHardwareHaptics = _uiState.value.isHapticsFeatureEnabled
                     )
                 }
@@ -338,7 +353,7 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
         holdTimerJob?.cancel()
         holdTimerJob = null
 
-        val durationMs = (System.currentTimeMillis() - pressStartTimeMs).coerceAtLeast(1L)
+        val durationMs = (SystemClock.elapsedRealtime() - pressStartTimeMs).coerceAtLeast(1L)
         val threshold = _uiState.value.dashThresholdMs
         val symbol = if (durationMs >= threshold) MorseEngine.DASH else MorseEngine.DOT
 
@@ -520,6 +535,29 @@ class TactiCodeViewModel(application: Application) : AndroidViewModel(applicatio
             .trim()
         if (textToSpeak.isNotEmpty()) {
             speechController.speak(textToSpeak)
+        }
+    }
+
+    fun toggleFeelComposedMorse() {
+        val state = _uiState.value
+        if (state.isTransmitting) {
+            tactileController.stopTransmission()
+            return
+        }
+        autoCommitJob?.cancel()
+        autoCommitJob = null
+        if (state.currentSymbolBuffer.isNotEmpty()) {
+            commitBufferInternal()
+        }
+        refreshHapticsStatus()
+        val updated = _uiState.value
+        val morse = updated.morseSequence.trim()
+        if (morse.isNotEmpty()) {
+            tactileController.transmitMorse(
+                morseCode = morse,
+                unitMs = updated.signalSpeed.unitMs,
+                enableHardwareVibration = updated.isHapticsFeatureEnabled
+            )
         }
     }
 

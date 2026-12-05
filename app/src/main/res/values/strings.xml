@@ -25,18 +25,20 @@
     <string name="transmit_morse_output_label">International Morse Representation</string>
     <string name="transmit_morse_empty">Encoded dots and dashes will appear here.</string>
     <string name="transmit_speed_label">Signal Speed</string>
-    <string name="speed_slow">Slow (240 ms)</string>
-    <string name="speed_standard">Standard (160 ms)</string>
-    <string name="speed_fast">Fast (100 ms)</string>
+    <string name="speed_slow">Slow (280 ms)</string>
+    <string name="speed_standard">Standard (200 ms)</string>
+    <string name="speed_fast">Fast (130 ms)</string>
     <string name="speed_short_slow">Speed: Slow</string>
     <string name="speed_short_standard">Speed: Std</string>
     <string name="speed_short_fast">Speed: Fast</string>
     <string name="action_vibrate">Transmit Vibration</string>
+    <string name="action_feel_pattern">Feel Pattern</string>
     <string name="action_stop_vibrate">Stop Transmission</string>
     <string name="action_clear">Clear</string>
     <string name="transmit_status_idle">Ready to transmit</string>
     <string name="transmit_status_sending">Transmitting tactile pattern…</string>
     <string name="transmit_no_vibrator">Device vibrator unavailable. Visual pulse indicator active.</string>
+    <string name="transmit_power_save_warning">Battery Saver is active — Android may mute or weaken vibrations.</string>
 
     <!-- Send Mode (Touchscreen -> Morse -> Text / Speech) -->
     <string name="compose_section_title">Touchscreen Morse Input</string>
@@ -103,6 +105,13 @@
     <string name="action_open_sound_settings">Sound &amp; Haptics</string>
     <string name="action_enable_and_continue">Switch On &amp; Continue</string>
     <string name="action_visual_only">Visual Only</string>
+    <string name="action_test_vibration">Test Pattern (• —)</string>
+    <string name="haptics_step_motor_label">Vibration Motor</string>
+    <string name="haptics_state_motor_ok">Detected</string>
+    <string name="haptics_state_motor_none">Not Found</string>
+    <string name="haptics_step_power_save_label">Battery Saver</string>
+    <string name="haptics_state_power_save_off">Off</string>
+    <string name="haptics_state_power_save_on">On (may limit haptics)</string>
 
     <!-- Reference Sheet -->
     <string name="reference_title">International Morse Code</string>

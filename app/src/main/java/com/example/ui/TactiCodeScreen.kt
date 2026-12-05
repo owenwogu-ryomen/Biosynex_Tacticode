@@ -174,6 +174,7 @@ fun TactiCodeScreen(
                                         onToggleRawEdit = viewModel::toggleRawEditMode,
                                         onRawMorseChanged = viewModel::onRawMorseChanged,
                                         onToggleSpeak = viewModel::toggleSpeakDecodedText,
+                                        onToggleFeelPattern = viewModel::toggleFeelComposedMorse,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     CommunicationMode.RECEIVE -> TransmitPanel(
@@ -204,6 +205,7 @@ fun TactiCodeScreen(
             uiState = uiState,
             onToggleHapticsFeature = viewModel::setHapticsFeatureEnabled,
             onSelectThemeMode = viewModel::setThemeMode,
+            onTestVibration = viewModel::triggerTestVibration,
             onOpenAppSettings = { openAppSettings(context) },
             onOpenSoundHapticsSettings = { openSoundHapticsSettings(context) },
             onEnableAndContinue = {

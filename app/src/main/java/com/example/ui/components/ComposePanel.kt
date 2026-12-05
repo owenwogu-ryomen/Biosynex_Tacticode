@@ -5,7 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -73,6 +75,7 @@ fun ComposePanel(
     onToggleRawEdit: () -> Unit,
     onRawMorseChanged: (String) -> Unit,
     onToggleSpeak: () -> Unit,
+    onToggleFeelPattern: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -120,13 +123,33 @@ fun ComposePanel(
                 .testTag("morse_touch_pad")
                 .pointerInput(Unit) {
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
                         onTouchDown()
-                        val up = waitForUpOrCancellation()
-                        if (up != null) {
-                            onTouchUp()
-                        } else {
+                        try {
+                            var activePointerId = down.id
+                            var finished = false
+                            while (!finished) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == activePointerId }
+                                    ?: event.changes.firstOrNull()
+                                if (change == null) {
+                                    onTouchCancel()
+                                    finished = true
+                                } else {
+                                    activePointerId = change.id
+                                    if (change.changedToUpIgnoreConsumed() || !change.pressed) {
+                                        change.consume()
+                                        onTouchUp()
+                                        finished = true
+                                    } else {
+                                        change.consume()
+                                    }
+                                }
+                            }
+                        } catch (cancelled: CancellationException) {
                             onTouchCancel()
+                            throw cancelled
                         }
                     }
                 },
@@ -349,9 +372,24 @@ fun ComposePanel(
         val composeElements = remember(combinedMorseForMonitor) {
             MorseEngine.extractSignalElements(combinedMorseForMonitor)
         }
+        val activePlaybackStep = if (uiState.isTransmitting && !uiState.isTouchPressed) {
+            uiState.currentVibrationStep
+        } else {
+            null
+        }
+        val isPlaybackPulseActive = activePlaybackStep?.isVibrating == true
         val composeMonitorStatus = when {
             uiState.isTouchPressed && isDashHold -> stringResource(R.string.signal_monitor_holding_dash)
             uiState.isTouchPressed -> stringResource(R.string.signal_monitor_holding_dot)
+            uiState.isTransmitting -> when {
+                activePlaybackStep?.isVibrating == true && activePlaybackStep.symbol == MorseEngine.DOT ->
+                    stringResource(R.string.signal_monitor_live_dot)
+                activePlaybackStep?.isVibrating == true && activePlaybackStep.symbol == MorseEngine.DASH ->
+                    stringResource(R.string.signal_monitor_live_dash)
+                activePlaybackStep?.symbol == '/' ->
+                    stringResource(R.string.signal_monitor_word_gap)
+                else -> stringResource(R.string.signal_monitor_gap)
+            }
             composeElements.isNotEmpty() -> when (composeElements.last().type) {
                 MorseEngine.SignalElementType.DOT -> stringResource(R.string.signal_monitor_holding_dot)
                 MorseEngine.SignalElementType.DASH -> stringResource(R.string.signal_monitor_holding_dash)
@@ -363,7 +401,10 @@ fun ComposePanel(
         VisualSignalMonitor(
             elements = composeElements,
             statusText = composeMonitorStatus,
-            isSignalActive = uiState.isTouchPressed,
+            isSignalActive = uiState.isTouchPressed || isPlaybackPulseActive,
+            isTransmitting = uiState.isTransmitting && !uiState.isTouchPressed,
+            activeSignalIndex = activePlaybackStep?.signalIndex ?: -1,
+            completedCount = activePlaybackStep?.completedCount ?: 0,
             liveInputActive = uiState.isTouchPressed,
             liveInputIsDash = isDashHold
         )
@@ -588,6 +629,33 @@ fun ComposePanel(
                                 }
                             }
                         }
+                    }
+                }
+                if (combinedMorseForMonitor.isNotEmpty() || uiState.isTransmitting) {
+                    OutlinedButton(
+                        onClick = onToggleFeelPattern,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("compose_feel_pattern_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.isTransmitting) Icons.Rounded.Stop else Icons.Rounded.Vibration,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (uiState.isTransmitting) {
+                                    R.string.action_stop_vibrate
+                                } else {
+                                    R.string.action_feel_pattern
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }

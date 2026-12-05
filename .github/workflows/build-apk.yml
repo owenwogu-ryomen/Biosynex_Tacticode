@@ -61,6 +61,7 @@ jobs:
           else
             echo "Using existing debug.keystore"
           fi
+          test -s debug.keystore
           ls -l debug.keystore
 
       - name: Build Debug APK
@@ -77,14 +78,18 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK to GitHub Releases
+        # Only publish from the default branch so feature branches can't overwrite the release.
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
           if gh release view latest-apk >/dev/null 2>&1; then
-            gh release upload latest-apk app/build/outputs/apk/debug/app-debug.apk --clobber
+            gh release upload latest-apk "$APK" --clobber
           else
-            gh release create latest-apk app/build/outputs/apk/debug/app-debug.apk \
+            gh release create latest-apk "$APK" \
               --title "TactiCode Latest APK" \
               --notes "Automated APK build from ${GITHUB_SHA}"
           fi

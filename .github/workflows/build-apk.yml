@@ -35,14 +35,11 @@ jobs:
             yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           fi
 
-      # app/build.gradle.kts points the debug signingConfig at ${rootDir}/debug.keystore,
-      # so that file must exist before Gradle configures the :app project.
-      # This step used to blindly run `base64 -d debug.keystore.base64 > debug.keystore`,
-      # which failed with "No such file or directory" because that file is not in the
-      # repo (and app/.gitignore ignores keystores). Provision the keystore instead:
-      #   1. decode debug.keystore.base64 if a repo owner has committed one
-      #   2. keep an existing debug.keystore if one is already present
-      #   3. otherwise generate a standard Android debug keystore with keytool
+      # The build requires a debug keystore at the repo root (see app/build.gradle.kts).
+      # Preference order:
+      #   1. debug.keystore.base64 checked into the repo (stable key across builds)
+      #   2. a debug.keystore already present in the workspace
+      #   3. generate a fresh one with keytool (standard Android debug credentials)
       - name: Provision debug keystore
         run: |
           set -euo pipefail

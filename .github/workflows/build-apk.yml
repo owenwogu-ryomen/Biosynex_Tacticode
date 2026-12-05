@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Accept Android SDK licenses
         run: |
@@ -57,15 +57,31 @@ jobs:
           if [ -n "$SDKMANAGER" ]; then
             (yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1) || true
           fi
-          echo "Installed Android platforms:"
-          ls -1 "$SDK_DIR/platforms" || true
 
-      - name: Decode and verify debug keystore
+      # The build requires a debug keystore at the repo root (see app/build.gradle.kts).
+      # Preference order:
+      #   1. debug.keystore.base64 checked into the repo (stable key across builds)
+      #   2. a debug.keystore already present in the workspace
+      #   3. generate a fresh one with keytool (standard Android debug credentials)
+      - name: Provision and verify debug keystore
         run: |
           set -euo pipefail
-          # Debug-only signing key (storepass/keypass: android, alias: androiddebugkey).
-          # Reusing the same key lets users install newer APKs over previous debug installs.
-          base64 -d debug.keystore.base64 > debug.keystore
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            echo "::warning::debug.keystore.base64 missing; generating a one-off debug key (updates over older installs will require uninstalling first)"
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storetype JKS \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          test -s debug.keystore
           chmod 600 debug.keystore
           keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey
 
@@ -73,10 +89,11 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          if ! ./gradlew testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
-            # Surface the root cause as workflow annotations so failures are readable at a glance.
-            grep -E '(^e: |FAILURE:|^\* What went wrong:|^> |error:|Caused by:|FAILED)' /tmp/gradle-build.log \
-              | tail -n 20 \
+          if ! ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
+            # Surface root causes as workflow annotations without Gradle help boilerplate.
+            grep -E '(^e: |^> |Caused by:|Could not |error:|FAILED)' /tmp/gradle-build.log \
+              | grep -vE '(Run with --|Get more help|BUILD FAILED)' \
+              | tail -n 12 \
               | while IFS= read -r line; do
                   line="${line//%/%25}"
                   line="${line//$'\r'/%0D}"
@@ -126,11 +143,14 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           NOTES="Automated debug APK build from commit \`${GITHUB_SHA}\`."
           if gh release view latest-apk >/dev/null 2>&1; then
             gh release upload latest-apk dist/TactiCode-debug.apk --clobber
+            # Remove the legacy default-named asset only after the new APK is uploaded.
+            gh release delete-asset latest-apk app-debug.apk --yes || true
             gh release edit latest-apk --target "$GITHUB_SHA" --latest --notes "$NOTES"
           else
             gh release create latest-apk dist/TactiCode-debug.apk \

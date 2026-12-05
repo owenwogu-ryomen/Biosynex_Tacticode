@@ -99,11 +99,14 @@ jobs:
       # Requires a DISPATCH_TOKEN secret: a fine-grained PAT scoped to the public repo
       # with "Contents: read and write". Skipped silently when the secret is absent.
       - name: Notify download site
-        if: ${{ success() && secrets.DISPATCH_TOKEN != '' }}
         continue-on-error: true
         env:
           DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
         run: |
+          if [ -z "${DISPATCH_TOKEN:-}" ]; then
+            echo "DISPATCH_TOKEN not set; skipping download-site notification."
+            exit 0
+          fi
           curl -sS -X POST \
             -H "Authorization: Bearer $DISPATCH_TOKEN" \
             -H "Accept: application/vnd.github+json" \

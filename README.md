@@ -1,64 +1,31 @@
 # TactiCode
 
-Tactile International Morse Code communication app for Android — vibration transmission,
-touchscreen input, validation, and text-to-speech, built with Kotlin and Jetpack Compose.
+#### Video Demo: <URL HERE>
 
-- **Send (touchscreen keyer):** tap for a dot, hold for a dash, with live decoding, validation, visual signal monitoring, and Text-to-Speech.
-- **Receive (text to tactile):** type text to encode it into Morse vibration pulses with adjustable speed and synchronized visual playback.
-- **Learn:** tap any letter or digit in the Morse reference grid to preview its pattern.
+#### Description:
 
-Requires Android 7.0 (API 24) or newer. Hardware vibration depends on the device.
+TactiCode is an Android app for communicating in International Morse code by touch rather than by sight. A message is encoded into dots and dashes and played as a timed pattern of vibration — a short pulse for a dot, a longer one for a dash — so it can be read with the phone in a pocket, in the dark, or by someone who cannot see the screen. It also works the other way round: a message can be tapped in with one thumb, decoded to text, and spoken aloud. It was built for people who are deafblind, for quiet or dark settings where speech and screens fail, and for anyone who wants a channel only the person holding the phone can receive.
 
-## Download and install the app
+There are two working modes. **Receive** takes typed text (A–Z, 0–9) and transmits it as haptics, with a visual monitor showing each pulse as it fires and a choice of three speeds. **Send** turns the screen into a telegraph key: a brief press gives a dot, a longer hold gives a dash, and the letter commits itself after a pause. A **Learn** tab holds the full reference grid, where tapping a character plays its pattern so it can be memorised by feel.
 
-Every successful push to `main` builds a debug APK and publishes it to the
-[`latest-apk` release](https://github.com/owenwogu-ryomen/Biosynex_Tacticode/releases/tag/latest-apk):
+**Files I wrote**
 
-1. On your Android device, open the [`latest-apk` release](https://github.com/owenwogu-ryomen/Biosynex_Tacticode/releases/tag/latest-apk) and download `TactiCode-debug.apk`
-   (or download the `TactiCode-APK` artifact from a workflow run).
-2. Allow **Install unknown apps** for your browser/file manager when prompted, then open the APK.
-3. Open **TactiCode** and enable **Tactile Haptics** in the startup prompt if you want vibration output.
+- `app/src/main/java/com/example/MainActivity.kt` — the entry point; enables edge-to-edge drawing, creates the view model, and hosts the theme and root screen.
+- `morse/MorseEngine.kt` — the pure-Kotlin core, with no Android dependencies. It holds the letter and digit tables, encodes and decodes, normalises pretty glyphs (•, —) to ASCII, validates partial input for live feedback, and builds the ITU timing schedule (dot 1 unit, dash 3, inner gap 1, letter gap 3, word gap 7).
+- `tactile/TactileController.kt` — all vibration output. It plays the schedule as individual pulses, corrects drift against the system clock, scales amplitude to the motor, checks permissions and power-save state, and exposes transmitting/step/progress as flows. It also fires the keyer's short feedback taps.
+- `speech/SpeechController.kt` — a small TextToSpeech wrapper that reports readiness and speaking state and falls back to `Locale.US` when the device lacks the default language.
+- `ui/TactiCodeViewModel.kt` — the state logic: one immutable `UiState` in a `StateFlow`, the press-and-hold timing that decides dot versus dash, auto-commit timers, symbol-level undo, raw Morse editing, and the haptics permission flow.
+- `ui/TactiCodeScreen.kt` — the scaffold and adaptive navigation (rail on tablets, bottom bar on phones), the Send/Receive switcher, and lifecycle handling that re-checks haptics when the app resumes.
+- `ui/components/` — `ComposePanel.kt` (touch pad and live pulse feedback), `TransmitPanel.kt` (text entry, Morse preview, speed), `VisualSignalMonitor.kt` (scrolling pulse bars with the current element lit), `LearnPanel.kt` (reference grid), `HapticsSettingsDialog.kt` (motor, permission, system and battery-saver checks plus a test pattern), and `TactiCodeLogo.kt` (a hand-drawn waveform mark).
+- `ui/theme/` — `Color.kt`, `Theme.kt` and `Type.kt`: light and dark schemes with a System/Light/Dark switch, and Inter and JetBrains Mono bundled as fonts.
+- `app/src/test/java/com/example/MorseEngineTest.kt` — eight unit tests covering encoding, decoding, invalid input and prefix validation.
 
-The APK is signed with a committed debug key (`debug.keystore.base64`), so newer builds install **over** older CI builds as an
-update — you only need to uninstall first if you switch to a build signed with a different key (for example from Android Studio or AI Studio).
+**Design choices**
 
-## Build and test locally
+The longest argument with myself was how to drive the motor. Sending the whole pattern as one waveform looks tidier, but on several phones the haptics driver smeared the gaps and the rhythm became unreadable; on others a muted ringer silenced the pattern entirely. I settled on firing each dot, dash and gap as its own pulse flagged as an alarm, which survives those settings, and I correct cumulative drift by measuring against the system clock rather than trusting the delay calls. The cost is many more API calls, but the timing is what the user is actually reading.
 
-Requires JDK 21 and the Android SDK (compile SDK 36.1).
+For the keyer I considered two buttons, one for dots and one for dashes, and rejected them: they are quicker to learn but they break how a real Morse key feels and pull the eye back to the screen. One pad with a 220 ms threshold keeps the hand still, and a distinct confirmation pulse fires the instant the hold becomes a dash, so the decision can be felt rather than seen.
 
-```bash
-# The build expects a debug keystore at the repo root.
-base64 -d debug.keystore.base64 > debug.keystore
+Auto-commit versus an explicit "next letter" button was the next question. A button is unambiguous but adds a gesture per character; the timer keeps the hand in one place at the cost of a pause, so I kept the timer and made undo delete a single symbol, which makes a mistimed dash cheap to correct. Finally, unknown Morse decodes to a visible `?` and stays in the invalid list instead of vanishing — a wrong pattern should look wrong.
 
-./gradlew testDebugUnitTest   # unit + Robolectric tests
-./gradlew assembleDebug       # output: app/build/outputs/apk/debug/app-debug.apk
-```
-
-## CI
-
-`.github/workflows/build-apk.yml` runs on pushes and pull requests to `main`/`master`, and can be started manually
-from the **Actions** tab (`workflow_dispatch`). It provisions the debug keystore from `debug.keystore.base64`, runs
-unit tests, builds the APK, verifies its signature with `apksigner`, and uploads the `TactiCode-APK` artifact.
-Pushes to `main` also refresh the `latest-apk` release.
-
-## Publishing to Google Play (production release)
-
-The automated `latest-apk` release is a **debug-signed APK** intended for direct installation and testing.
-Google Play requires an **Android App Bundle (`.aab`)** signed with a **private upload key** — never commit a production upload key or its passwords to Git.
-
-1. Choose your permanent `applicationId` in `app/build.gradle.kts` before the first Play Console upload (currently `com.aistudio.tacticode.mrxvkp`; Play package IDs cannot be changed later).
-2. Generate an upload keystore (`my-upload-key.jks`, alias `upload`, matching `signingConfigs.release`) and provide it only via GitHub Actions secrets or local environment variables:
-   - `KEYSTORE_PATH` (or place `my-upload-key.jks` at the repo root locally)
-   - `STORE_PASSWORD`
-   - `KEY_PASSWORD`
-3. Run `./gradlew bundleRelease` and upload `app/build/outputs/bundle/release/app-release.aab` to Play Console with Play App Signing enabled.
-4. Bump `versionCode` and `versionName` in `app/build.gradle.kts` for each Play release.
-
-## Project layout
-
-| Path | Purpose |
-| --- | --- |
-| `app/src/main/java/com/example/morse` | Morse encoding/decoding engine |
-| `app/src/main/java/com/example/tactile` | Vibration/haptic transmission |
-| `app/src/main/java/com/example/speech` | Text-to-speech output |
-| `app/src/main/java/com/example/ui` | Compose UI, screens, and view model |
+The project builds with Gradle and Kotlin; every push to `main` is unit-tested, assembled, signature-verified, and published as a debug APK to the `latest-apk` release, signed with a committed key so new builds install over old ones.
